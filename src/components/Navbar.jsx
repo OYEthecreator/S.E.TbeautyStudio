@@ -23,8 +23,8 @@ export default function Navbar() {
     { name: 'Appointments', path: '/appointments' },
     { name: 'About', path: '/about' },
     { name: 'Contact', path: '/contact' },
-    { name: 'Login & SignUp', path: '/login', highlight: true }
-    
+
+
   ];
 
   const isActive = (path) =>
@@ -85,6 +85,13 @@ export default function Navbar() {
                   </Link>
                 )
               ))}
+
+              <Link
+                to="/login"
+                className="ml-3 px-5 py-2 bg-[#0A1535] text-white text-[13px] font-bold tracking-wide rounded-full hover:bg-[#C4175A] transition-colors duration-300"
+              >
+                Login & SignUp
+              </Link>
             </div>
 
             {/* Mobile toggle */}
