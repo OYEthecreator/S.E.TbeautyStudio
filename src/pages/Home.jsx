@@ -6,6 +6,7 @@ import ProductCard from '../components/ProductCard';
 import { Link } from 'react-router-dom';
 import { Calendar, Star, ShieldCheck, ArrowRight, Play, Check, Quote } from 'lucide-react';
 import FAQList from '../components/FAQList';
+import { LocationSection } from '../components/Location';
 import lashImg from "../assets/lash-image.png";
 import braidsImg from "../assets/braid-image.png";
 import colorImg from "../assets/haircolor-image.png";
@@ -151,7 +152,7 @@ export default function Home() {
               <ServiceCard
                 title="Luxury Hair Braiding"
                 description="Expert, protective styling including knotless braids, box braids, and twist extensions crafted with precision."
-                price="From $150"
+                price="From ₦10,000"
                 duration="3–5 Hours"
                 image={braidsImg}
               />
@@ -159,9 +160,9 @@ export default function Home() {
 
             <div data-aos="fade-up" data-aos-delay="300">
               <ServiceCard
-                title="Signature Coloring"
+                title="Hair Coloring"
                 description="Custom color blending, balayage, and highlights tailored to your unique hair type and personal style."
-                price="From $180"
+                price="From ₦15,000"
                 duration="2.5 Hours"
                 image={colorImg}
               />
@@ -483,6 +484,10 @@ export default function Home() {
           <FAQList />
         </div>
       </section>
+
+      {/* ── LOCATION ─────────────────────────────────────────── */}
+      <LocationSection />
+
       {/* ── 8. BOOKING CTA ──────────────────────────────────── */}
       <section className="py-24 sm:py-28 bg-[#0d1a2e] relative overflow-hidden">
         <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-[#C4175A]/50 to-transparent" />

@@ -32,9 +32,14 @@ export default function Footer() {
             <ul className="space-y-3">
               {[
                 { name: 'Services', path: '/services' },
-                { name: 'Shop', path: '/shop' },
+               { name: 'Products', path: '/products' },
+                { name: 'Payment Plans', path: '/payment-plans' },
+                
+                { name: 'Appointments', path: '/appointments' },
+                
                 { name: 'About Us', path: '/about' },
                 { name: 'Contact', path: '/contact' },
+
               ].map((l) => (
                 <li key={l.name}>
                   <Link to={l.path} className="text-[13px] text-white hover:text-white transition-colors duration-200">
@@ -65,8 +70,8 @@ export default function Footer() {
             <ul className="space-y-4">
               {[
                 { Icon: MapPin, text: '1,Oba Yekini Ikate Lekki ,Lagos Island,Nigeria' },
-                { Icon: Phone, text: '+234 80 89951563' },
-                { Icon: Mail, text: 'SETbeauty@gmail.com' },
+                { Icon: Phone, text: '+234 707 714 5317' },
+                { Icon: Mail, text: 'setbeautystudio@gmail.com' },
               ].map(({ Icon, text }, i) => (
                 <li key={i} className="flex items-start gap-3">
                   <div className="w-7 h-7 rounded-full bg-[#C4175A]/15 flex items-center justify-center flex-shrink-0 mt-0.5">

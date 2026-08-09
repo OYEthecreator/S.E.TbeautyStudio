@@ -1,8 +1,12 @@
- export function LocationSection() {
+import React from 'react';
+import { Map as IconMap, Compass as IconCompass } from 'lucide-react';
+
+// 5. LOCATION SECTION (Deconstructed layout - FULLY WORKING MAP)
+export function LocationSection() {
   return (
     <section className="py-16 sm:py-20 md:py-24 px-4 sm:px-6 relative overflow-hidden">
       <div className="absolute inset-0 bg-gradient-to-b from-[#0D1B3E] to-[#0A1128]" />
-      
+
       <div className="relative z-10 max-w-7xl mx-auto">
         <div className="text-center mb-8 sm:mb-10 md:mb-12 aos-fade-up">
           <h2 className="text-3xl sm:text-4xl md:text-5xl font-light text-white font-['Playfair_Display']">
@@ -10,7 +14,7 @@
           </h2>
           <div className="w-16 sm:w-20 h-px bg-[#C4175A] mx-auto mt-3 sm:mt-4" />
         </div>
-        
+
         <div className="relative rounded-2xl overflow-hidden border border-white/10 shadow-2xl aos-zoom">
           <div className="w-full">
             <iframe
@@ -23,20 +27,20 @@
               referrerPolicy="no-referrer-when-downgrade"
             />
           </div>
-          
+
           <div className={`
-            absolute 
-            bottom-3 left-3 right-3 
-            sm:bottom-4 sm:left-4 sm:right-4 
-            md:left-auto md:right-5 md:bottom-5 
+            absolute
+            bottom-3 left-3 right-3
+            sm:bottom-4 sm:left-4 sm:right-4
+            md:left-auto md:right-5 md:bottom-5
             lg:right-6 lg:bottom-6
             md:w-72 lg:w-80
-            bg-[#0D1B3E]/95 backdrop-blur-md 
-            border border-white/10 
-            rounded-xl 
+            bg-[#0D1B3E]/95 backdrop-blur-md
+            border border-white/10
+            rounded-xl
             p-3 sm:p-4 md:p-5 lg:p-6
             shadow-xl
-            transition-all duration-300 
+            transition-all duration-300
             hover:shadow-[0_0_30px_rgba(196,23,90,0.1)]
             hover:border-[#C4175A]/30
           `}>
@@ -50,18 +54,18 @@
             <p className="text-white/20 text-[10px] sm:text-[11px] mb-2 sm:mb-3">
               ⏰ Mon–Sat: 10am – 7pm
             </p>
-            <a 
+            <a
               href="https://www.google.com/maps/dir//1+Oba+Yekini,+Ikate,+Lekki,+Lagos"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 sm:gap-2 text-white/30 hover:text-[#C4175A] text-[11px] sm:text-xs transition-all duration-200 group py-1.5 sm:py-2"
             >
-              <IconMap />
+              <IconMap size={14} />
               <span className="group-hover:translate-x-1 transition-transform duration-200">Get Directions</span>
             </a>
           </div>
         </div>
-        
+
         <div className="mt-10 sm:mt-12 md:mt-16 grid md:grid-cols-2 gap-6 sm:gap-8">
           <div className="aos-fade-right">
             <h3 className="text-xl sm:text-2xl font-light text-white mb-4 sm:mb-6 flex items-center gap-2">
@@ -82,7 +86,7 @@
               ))}
             </div>
           </div>
-          
+
           <div className="bg-white/5 rounded-xl p-4 sm:p-6 border border-white/5 hover:border-[#C4175A]/20 transition-all aos-fade-left">
             <p className="text-white/30 text-[10px] sm:text-xs tracking-wider mb-2">📍 LANDMARK</p>
             <p className="text-white/60 text-xs sm:text-sm leading-relaxed">
