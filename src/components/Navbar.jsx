@@ -23,6 +23,7 @@ export default function Navbar() {
     { name: 'Appointments', path: '/appointments' },
     { name: 'About', path: '/about' },
     { name: 'Contact', path: '/contact' },
+    { name: 'Login & SignUp', path: '/login', highlight: true }
     
   ];
 
@@ -141,7 +142,7 @@ export default function Navbar() {
 
             <div className="px-4 pb-8 pt-4 border-t border-gray-100">
               <Link
-                to="/booking"
+                to="/login"
                 className="block w-full text-center py-3.5 bg-[#0A1535] text-white text-[14px] font-bold rounded-full hover:bg-[#C4175A] transition-colors duration-300"
                 onClick={() => setIsOpen(false)}
               >
