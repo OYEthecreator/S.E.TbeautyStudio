@@ -18,9 +18,12 @@ export default function Navbar() {
   const navLinks = [
     { name: 'Home', path: '/' },
     { name: 'Services', path: '/services' },
+    { name: 'Products', path: '/products' },
     { name: 'Payment Plans', path: '/payment-plans' },
+    { name: 'Appointments', path: '/appointments' },
     { name: 'About', path: '/about' },
     { name: 'Contact', path: '/contact' },
+    
   ];
 
   const isActive = (path) =>

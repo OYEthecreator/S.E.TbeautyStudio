@@ -91,8 +91,7 @@ export default function Home() {
             {/* Trust stats - FULLY RESTORED */}
             <div 
               className="flex  gap-6 sm:gap-8 font-light"
-              data-aos="fade-in"
-              
+              data-aos="fade-in" 
             >
               {[
                 { num: '500+', label: 'Happy Clients' },
@@ -107,10 +106,8 @@ export default function Home() {
             </div>
           </div>
         </div>
-
         {/* Bottom fade into next section */}
         <div className="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-[#fafafa] to-transparent z-10" />
-
         <style>{`
           @keyframes slowZoom {
             from { transform: scale(1.05); }
@@ -118,7 +115,6 @@ export default function Home() {
           }
         `}</style>
       </section>
-
      {/* ── 1. SERVICES ──────────────────────────────────────── */}
       <section className="py-24 sm:py-32 bg-[#0A1535] relative overflow-hidden">
         <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-[#C4175A]/40 to-transparent" />
