@@ -153,7 +153,7 @@ export default function Navbar() {
                 className="block w-full text-center py-3.5 bg-[#0A1535] text-white text-[14px] font-bold rounded-full hover:bg-[#C4175A] transition-colors duration-300"
                 onClick={() => setIsOpen(false)}
               >
-                Login & SignUp
+                Sign In
               </Link>
             </div>
           </div>
