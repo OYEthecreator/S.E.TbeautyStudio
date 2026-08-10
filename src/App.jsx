@@ -8,6 +8,7 @@ import About from "./pages/About";
 import Contact from "./pages/Contact";
 import PaymentPlans from "./pages/PaymentPlan";
 import Login from "./pages/Login";
+import Profile from "./pages/Profile";
 import ScrollToTop from "./components/ScrollToTop";
 
 function App() {
@@ -24,6 +25,7 @@ function App() {
         <Route path="/about" element={<About />} />
         <Route path="/contact" element={<Contact />} />
         <Route path="/payment-plans" element={<PaymentPlans />} />
+        <Route path="/profile" element={<Profile />} />
       </Routes>
     </BrowserRouter>
   );

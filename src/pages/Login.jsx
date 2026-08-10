@@ -1,30 +1,15 @@
 import React, { useState } from "react";
-import { Eye, EyeOff, ArrowRight, Lock, Check } from "lucide-react";
-
-/**
- * SET BEAUTY STUDIO — Auth Page Concept
- * -------------------------------------------------------------
- * Design tokens
- *  Color:  ink #0A1128 (page bg) · surface #0D1B3E (panels)
- *          deep #111318 (editorial panel) · gold #C4A35A (signature accent)
- *          rose #C4175A (primary action, matches site CTA)
- *  Type:   'Playfair Display' — headlines, the wordmark, the seal glyph
- *          'Inter' — labels, inputs, body (matches the rest of the site)
- *  Layout: split invitation card — dark editorial panel (left) sealed to
- *          a floating auth card (right) by a hairline gold thread with a
- *          rotating wax-seal monogram at the seam.
- *  Signature: the wax seal. It sits on the seam between the two panels
- *          and physically rotates open (180°) when you switch from
- *          Sign In to Create Account — an "unsealing an invitation" beat,
- *          which is the one bold gesture the rest of the page stays quiet
- *          around.
- *
- * To drop into your real project:
- *  - Replace the <a href="/"> wordmark with <Link to="/"> (react-router)
- *  - Wire the form onSubmit handlers to your auth logic
- *  - This file has no external image/router deps so it can be dropped
- *    straight into src/pages/Auth.jsx (rename the export if you like)
- */
+import { useNavigate } from "react-router-dom";
+import {
+  Eye,
+  EyeOff,
+  ArrowRight,
+  Lock,
+  Check,
+  AlertCircle,
+  CheckCircle2,
+} from "lucide-react";
+import "./Login.css";
 
 const COLORS = {
   ink: "#0A1128",
@@ -34,9 +19,8 @@ const COLORS = {
   rose: "#C4175A",
 };
 
-const fontImport = `
-  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@400;500;600;700&display=swap');
-`;
+const API_BASE =
+  import.meta.env.VITE_API_URL || "http://localhost:5000";
 
 const eyebrow = {
   fontFamily: "'Inter', sans-serif",
@@ -47,24 +31,56 @@ const eyebrow = {
   color: "rgba(255,255,255,0.35)",
 };
 
-function Field({ label, type = "text", value, onChange, placeholder, autoComplete }) {
+function Field({
+  label,
+  type = "text",
+  value,
+  onChange,
+  placeholder,
+  autoComplete,
+  error,
+  onBlur,
+}) {
   const [focused, setFocused] = useState(false);
+  const hasError = Boolean(error);
+
   return (
     <div>
-      <label style={{ ...eyebrow, display: "block", marginBottom: 8 }}>{label}</label>
+      <label
+        style={{
+          ...eyebrow,
+          display: "block",
+          marginBottom: 8,
+        }}
+      >
+        {label}
+      </label>
+
       <input
+        className="auth-input"
         type={type}
         value={value}
         onChange={onChange}
         placeholder={placeholder}
         autoComplete={autoComplete}
         onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
+        onBlur={() => {
+          setFocused(false);
+          if (onBlur) onBlur();
+        }}
         style={{
           width: "100%",
           boxSizing: "border-box",
-          background: focused ? "rgba(196,163,90,0.06)" : "rgba(255,255,255,0.04)",
-          border: `1px solid ${focused ? "rgba(196,163,90,0.5)" : "rgba(255,255,255,0.09)"}`,
+          background: focused
+            ? "rgba(196,163,90,0.06)"
+            : "rgba(255,255,255,0.04)",
+          border: `1px solid ${
+            hasError
+              ? "rgba(255,90,110,0.75)"
+              : focused
+              ? "rgba(196,163,90,0.5)"
+              : "rgba(255,255,255,0.09)"
+          }`,
           borderRadius: 14,
           padding: "14px 16px",
           color: "#fff",
@@ -72,33 +88,85 @@ function Field({ label, type = "text", value, onChange, placeholder, autoComplet
           fontSize: 14,
           outline: "none",
           transition: "all .25s ease",
-          boxShadow: focused ? "0 0 0 3px rgba(196,163,90,0.08)" : "none",
+          boxShadow: hasError
+            ? "0 0 0 3px rgba(255,90,110,0.06)"
+            : focused
+            ? "0 0 0 3px rgba(196,163,90,0.08)"
+            : "none",
         }}
       />
+
+      {hasError && (
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 6,
+            marginTop: 7,
+            color: "#ff7285",
+            fontSize: 11.5,
+            lineHeight: 1.4,
+          }}
+        >
+          <AlertCircle size={13} />
+          <span>{error}</span>
+        </div>
+      )}
     </div>
   );
 }
 
-function PasswordField({ label, value, onChange, placeholder, autoComplete }) {
+function PasswordField({
+  label,
+  value,
+  onChange,
+  placeholder,
+  autoComplete,
+  error,
+  onBlur,
+}) {
   const [focused, setFocused] = useState(false);
   const [visible, setVisible] = useState(false);
+  const hasError = Boolean(error);
+
   return (
     <div>
-      <label style={{ ...eyebrow, display: "block", marginBottom: 8 }}>{label}</label>
+      <label
+        style={{
+          ...eyebrow,
+          display: "block",
+          marginBottom: 8,
+        }}
+      >
+        {label}
+      </label>
+
       <div style={{ position: "relative" }}>
         <input
+          className="auth-input"
           type={visible ? "text" : "password"}
           value={value}
           onChange={onChange}
           placeholder={placeholder}
           autoComplete={autoComplete}
           onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
+          onBlur={() => {
+            setFocused(false);
+            if (onBlur) onBlur();
+          }}
           style={{
             width: "100%",
             boxSizing: "border-box",
-            background: focused ? "rgba(196,163,90,0.06)" : "rgba(255,255,255,0.04)",
-            border: `1px solid ${focused ? "rgba(196,163,90,0.5)" : "rgba(255,255,255,0.09)"}`,
+            background: focused
+              ? "rgba(196,163,90,0.06)"
+              : "rgba(255,255,255,0.04)",
+            border: `1px solid ${
+              hasError
+                ? "rgba(255,90,110,0.75)"
+                : focused
+                ? "rgba(196,163,90,0.5)"
+                : "rgba(255,255,255,0.09)"
+            }`,
             borderRadius: 14,
             padding: "14px 44px 14px 16px",
             color: "#fff",
@@ -106,9 +174,14 @@ function PasswordField({ label, value, onChange, placeholder, autoComplete }) {
             fontSize: 14,
             outline: "none",
             transition: "all .25s ease",
-            boxShadow: focused ? "0 0 0 3px rgba(196,163,90,0.08)" : "none",
+            boxShadow: hasError
+              ? "0 0 0 3px rgba(255,90,110,0.06)"
+              : focused
+              ? "0 0 0 3px rgba(196,163,90,0.08)"
+              : "none",
           }}
         />
+
         <button
           type="button"
           onClick={() => setVisible((v) => !v)}
@@ -126,18 +199,428 @@ function PasswordField({ label, value, onChange, placeholder, autoComplete }) {
             padding: 4,
           }}
         >
-          {visible ? <EyeOff size={16} /> : <Eye size={16} />}
+          {visible ? <EyeOff size={17} /> : <Eye size={17} />}
         </button>
       </div>
+
+      {hasError && (
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 6,
+            marginTop: 7,
+            color: "#ff7285",
+            fontSize: 11.5,
+            lineHeight: 1.4,
+          }}
+        >
+          <AlertCircle size={13} />
+          <span>{error}</span>
+        </div>
+      )}
     </div>
   );
 }
 
-export default function AuthPage() {
-  const [mode, setMode] = useState("signin"); // 'signin' | 'signup'
+function validateEmail(email) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/i.test(email);
+}
+
+function validateNigerianPhone(phone) {
+  const cleaned = phone.replace(/[\s()-]/g, "");
+  return /^(?:\+234|234|0)(?:70|71|80|81|90|91)\d{8}$/.test(cleaned);
+}
+
+function validateContact(contact) {
+  const value = contact.trim();
+
+  if (!value) {
+    return "Enter your email address or phone number.";
+  }
+
+  if (value.includes("@")) {
+    if (!validateEmail(value)) {
+      return "Enter a valid email address.";
+    }
+    return "";
+  }
+
+  if (!validateNigerianPhone(value)) {
+    return "Enter a valid Nigerian phone number.";
+  }
+
+  return "";
+}
+
+function validatePassword(password) {
+  if (!password) {
+    return "Create a password.";
+  }
+
+  if (password.length < 8) {
+    return "Password must be at least 8 characters.";
+  }
+
+  if (!/[A-Z]/.test(password)) {
+    return "Add at least one uppercase letter.";
+  }
+
+  if (!/[a-z]/.test(password)) {
+    return "Add at least one lowercase letter.";
+  }
+
+  if (!/[0-9]/.test(password)) {
+    return "Add at least one number.";
+  }
+
+  if (!/[!@#$%^&*(),.?":{}|<>_\-\\[\]/;'`~+=]/.test(password)) {
+    return "Add at least one special character.";
+  }
+
+  return "";
+}
+
+export default function Login() {
+  const navigate = useNavigate();
+
+  const [mode, setMode] = useState("signin");
   const [agree, setAgree] = useState(false);
 
+  const [signinData, setSigninData] = useState({
+    contact: "",
+    password: "",
+  });
+
+  const [signinErrors, setSigninErrors] = useState({});
+  const [isSigninSubmitting, setIsSigninSubmitting] = useState(false);
+
+  const [signupData, setSignupData] = useState({
+    fullName: "",
+    contact: "",
+    password: "",
+    confirmPassword: "",
+  });
+
+  const [signupErrors, setSignupErrors] = useState({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [successMessage, setSuccessMessage] = useState("");
+
   const isSignup = mode === "signup";
+
+  // ============================================================
+  // SIGN IN
+  // ============================================================
+
+  const updateSigninField = (field, value) => {
+    setSigninData((prev) => ({
+      ...prev,
+      [field]: value,
+    }));
+
+    setSigninErrors((prev) => ({
+      ...prev,
+      [field]: "",
+      submit: "",
+    }));
+  };
+
+  const validateSignin = () => {
+    const errors = {};
+
+    const contactError = validateContact(signinData.contact);
+    if (contactError) {
+      errors.contact = contactError;
+    }
+
+    if (!signinData.password) {
+      errors.password = "Enter your password.";
+    }
+
+    setSigninErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
+  const handleSignin = async (e) => {
+    e.preventDefault();
+
+    if (isSigninSubmitting) return;
+
+    setSigninErrors((prev) => ({
+      ...prev,
+      submit: "",
+    }));
+
+    if (!validateSignin()) return;
+
+    setIsSigninSubmitting(true);
+
+    try {
+      const payload = {
+        contact: signinData.contact.trim(),
+        password: signinData.password,
+      };
+
+      console.log("Sending login request:", {
+        contact: payload.contact,
+      });
+
+      const response = await fetch(`${API_BASE}/api/auth/login`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify(payload),
+      });
+
+      let data = {};
+      const contentType = response.headers.get("content-type") || "";
+
+      if (contentType.includes("application/json")) {
+        data = await response.json();
+      } else {
+        const text = await response.text();
+        console.error("Backend returned non-JSON response:", text);
+        data = {
+          message:
+            response.status === 404
+              ? "Login endpoint was not found. Check your backend route."
+              : "The server returned an unexpected response.",
+        };
+      }
+
+      console.log("Login response:", response.status, data);
+
+      if (!response.ok) {
+        setSigninErrors({
+          submit:
+            data.message ||
+            data.error ||
+            "Invalid email/phone or password.",
+        });
+        return;
+      }
+
+      if (!data.user) {
+        console.error("Login succeeded but no user was returned:", data);
+        setSigninErrors({
+          submit:
+            "Login succeeded, but the server did not return your account information.",
+        });
+        return;
+      }
+
+      localStorage.setItem("authUser", JSON.stringify(data.user));
+      localStorage.setItem("isAuthenticated", "true");
+
+      if (data.token) {
+        localStorage.setItem("authToken", data.token);
+      }
+
+      console.log("Login successful:", data.user);
+      
+
+      setSigninData({
+        contact: "",
+        password: "",
+      });
+
+      navigate("/", { replace: true });
+    } catch (error) {
+      console.error("Login error:", error);
+
+      if (
+        error instanceof TypeError &&
+        error.message.includes("Failed to fetch")
+      ) {
+        setSigninErrors({
+          submit:
+            "Cannot connect to the server. Make sure your backend is running on port 5000.",
+        });
+      } else {
+        setSigninErrors({
+          submit: "Something went wrong while signing in. Please try again.",
+        });
+      }
+    } finally {
+      setIsSigninSubmitting(false);
+    }
+  };
+
+  // ============================================================
+  // SIGN UP
+  // ============================================================
+
+  const updateSignupField = (field, value) => {
+    setSignupData((prev) => ({
+      ...prev,
+      [field]: value,
+    }));
+
+    setSignupErrors((prev) => ({
+      ...prev,
+      [field]: "",
+      submit: "",
+    }));
+
+    setSuccessMessage("");
+  };
+
+  const validateSignup = () => {
+    const errors = {};
+    const fullName = signupData.fullName.trim();
+
+    if (!fullName) {
+      errors.fullName = "Please enter your full name.";
+    } else if (fullName.length < 2) {
+      errors.fullName = "Your name must be at least 2 characters.";
+    } else if (!/^[A-Za-zÀ-ÖØ-öø-ÿ' -]+$/.test(fullName)) {
+      errors.fullName = "Please enter a valid name.";
+    }
+
+    const contactError = validateContact(signupData.contact);
+    if (contactError) {
+      errors.contact = contactError;
+    }
+
+    const passwordError = validatePassword(signupData.password);
+    if (passwordError) {
+      errors.password = passwordError;
+    }
+
+    if (!signupData.confirmPassword) {
+      errors.confirmPassword = "Please confirm your password.";
+    } else if (signupData.password !== signupData.confirmPassword) {
+      errors.confirmPassword = "Passwords do not match.";
+    }
+
+    if (!agree) {
+      errors.agree = "Please accept the Terms and Privacy Policy.";
+    }
+
+    setSignupErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
+  const handleSignup = async (e) => {
+    e.preventDefault();
+
+    if (isSubmitting) return;
+
+    setSuccessMessage("");
+    setSignupErrors((prev) => ({
+      ...prev,
+      submit: "",
+    }));
+
+    if (!validateSignup()) return;
+
+    setIsSubmitting(true);
+
+    try {
+      const payload = {
+        fullName: signupData.fullName.trim(),
+        contact: signupData.contact.trim(),
+        password: signupData.password,
+      };
+
+      const response = await fetch(`${API_BASE}/api/auth/register`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify(payload),
+      });
+
+      let data = {};
+      const contentType = response.headers.get("content-type") || "";
+
+      if (contentType.includes("application/json")) {
+        data = await response.json();
+      } else {
+        const text = await response.text();
+        console.error("Registration non-JSON response:", text);
+        data = {
+          message:
+            response.status === 404
+              ? "Registration endpoint not found."
+              : "Server returned an unexpected response.",
+        };
+      }
+
+      if (!response.ok) {
+        setSignupErrors({
+          submit:
+            data.message ||
+            data.error ||
+            "We couldn't create your account.",
+        });
+        return;
+      }
+
+      if (data.token) {
+        localStorage.setItem("authToken", data.token);
+      }
+
+      if (data.user) {
+        localStorage.setItem("authUser", JSON.stringify(data.user));
+        localStorage.setItem("isAuthenticated", "true");
+      }
+
+      setSuccessMessage(
+        data.message ||
+          "Your account has been created successfully. Welcome to SET Beauty Studio."
+      );
+
+      setSignupData({
+        fullName: "",
+        contact: "",
+        password: "",
+        confirmPassword: "",
+      });
+
+      setAgree(false);
+      setSignupErrors({});
+
+      if (data.user) {
+        setTimeout(() => {
+          navigate("/", { replace: true });
+        }, 1000);
+      } else {
+        setTimeout(() => {
+          setMode("signin");
+          setSuccessMessage("");
+        }, 1500);
+      }
+    } catch (error) {
+      console.error("Registration error:", error);
+
+      if (
+        error instanceof TypeError &&
+        error.message.includes("Failed to fetch")
+      ) {
+        setSignupErrors({
+          submit:
+            "Cannot connect to the server. Make sure your backend is running on port 5000.",
+        });
+      } else {
+        setSignupErrors({
+          submit: "Something went wrong while creating your account.",
+        });
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const switchMode = (newMode) => {
+    setMode(newMode);
+    setSigninErrors({});
+    setSignupErrors({});
+    setSuccessMessage("");
+  };
 
   return (
     <div
@@ -149,19 +632,37 @@ export default function AuthPage() {
         fontFamily: "'Inter', sans-serif",
       }}
     >
-      <style>{fontImport}</style>
-      <style>{`
-        @keyframes drift { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-14px) } }
-        @keyframes fadeSlide { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: translateY(0) } }
-        .auth-fade { animation: fadeSlide .45s cubic-bezier(.16,1,.3,1) both; }
-      `}</style>
+      {/* Ambient glows */}
+      <div
+        style={{
+          position: "absolute",
+          top: -120,
+          right: -120,
+          width: 420,
+          height: 420,
+          borderRadius: "50%",
+          background: `${COLORS.rose}22`,
+          filter: "blur(90px)",
+          pointerEvents: "none",
+        }}
+      />
 
-      {/* ambient glows, matching the site's existing accent-blob language */}
-      <div style={{ position: "absolute", top: -120, right: -120, width: 420, height: 420, borderRadius: "50%", background: `${COLORS.rose}22`, filter: "blur(90px)", pointerEvents: "none" }} />
-      <div style={{ position: "absolute", bottom: -140, left: -100, width: 380, height: 380, borderRadius: "50%", background: `${COLORS.gold}14`, filter: "blur(90px)", pointerEvents: "none" }} />
+      <div
+        style={{
+          position: "absolute",
+          bottom: -140,
+          left: -100,
+          width: 380,
+          height: 380,
+          borderRadius: "50%",
+          background: `${COLORS.gold}14`,
+          filter: "blur(90px)",
+          pointerEvents: "none",
+        }}
+      />
 
       <div className="min-h-screen flex flex-col md:flex-row">
-        {/* ── EDITORIAL PANEL ─────────────────────────────── */}
+        {/* EDITORIAL PANEL */}
         <div
           className="md:flex hidden"
           style={{
@@ -174,7 +675,6 @@ export default function AuthPage() {
             borderRight: "1px solid rgba(196,163,90,0.15)",
           }}
         >
-          {/* floating gold dust */}
           {[
             { top: "18%", left: "72%", size: 3, delay: "0s" },
             { top: "38%", left: "20%", size: 2, delay: "1.2s" },
@@ -197,16 +697,40 @@ export default function AuthPage() {
             />
           ))}
 
-          <a href="/" style={{ textDecoration: "none", position: "relative", zIndex: 1 }}>
-            <span style={{ fontFamily: "'Playfair Display', serif", fontSize: 22, color: "#fff", fontWeight: 500 }}>
-              SET<span style={{ color: COLORS.rose }}>.</span>
+          {/* FIXED: was missing <a */}
+          <a
+            href="/"
+            style={{
+              textDecoration: "none",
+              position: "relative",
+              zIndex: 1,
+            }}
+          >
+            <span
+              style={{
+                fontFamily: "'Playfair Display', serif",
+                fontSize: 22,
+                color: "#fff",
+                fontWeight: 500,
+              }}
+            >
+              SET
+              <span style={{ color: COLORS.rose }}>.</span>
             </span>
           </a>
 
           <div style={{ position: "relative", zIndex: 1 }}>
-            <span style={{ ...eyebrow, color: COLORS.gold, display: "block", marginBottom: 18 }}>
+            <span
+              style={{
+                ...eyebrow,
+                color: COLORS.gold,
+                display: "block",
+                marginBottom: 18,
+              }}
+            >
               By Appointment Only
             </span>
+
             <h1
               style={{
                 fontFamily: "'Playfair Display', serif",
@@ -219,21 +743,43 @@ export default function AuthPage() {
               }}
             >
               Beauty is an appointment{" "}
-              <span style={{ fontStyle: "italic", color: COLORS.gold }}>with yourself.</span>
+              <span
+                style={{
+                  fontStyle: "italic",
+                  color: COLORS.gold,
+                }}
+              >
+                with yourself.
+              </span>
             </h1>
-            <p style={{ color: "rgba(255,255,255,0.4)", fontSize: 13.5, lineHeight: 1.8, maxWidth: 340 }}>
+
+            <p
+              style={{
+                color: "rgba(255,255,255,0.4)",
+                fontSize: 13.5,
+                lineHeight: 1.8,
+                maxWidth: 340,
+              }}
+            >
               Your account keeps your appointment history, saved stylists, and
-              preferences in one place — so every visit picks up exactly
-              where the last one left off.
+              preferences in one place — so every visit picks up exactly where
+              the last one left off.
             </p>
           </div>
 
-          <p style={{ ...eyebrow, position: "relative", zIndex: 1, color: "rgba(255,255,255,0.25)" }}>
+          <p
+            style={{
+              ...eyebrow,
+              position: "relative",
+              zIndex: 1,
+              color: "rgba(255,255,255,0.25)",
+            }}
+          >
             1 Oba Yekini · Ikate, Lekki
           </p>
         </div>
 
-        {/* ── SEAM / WAX SEAL (desktop only) ──────────────── */}
+        {/* SEAM / WAX SEAL */}
         <div
           className="hidden md:block"
           style={{
@@ -274,14 +820,17 @@ export default function AuthPage() {
           </div>
         </div>
 
-        {/* ── AUTH PANEL ───────────────────────────────────── */}
+        {/* AUTH PANEL */}
         <div
           className="flex-1 flex items-center justify-center"
           style={{ padding: "40px 20px" }}
         >
           <div style={{ width: "100%", maxWidth: 400 }}>
-            {/* mobile-only compact wordmark + seal */}
-            <div className="md:hidden" style={{ textAlign: "center", marginBottom: 28 }}>
+            {/* MOBILE LOGO */}
+            <div
+              className="md:hidden"
+              style={{ textAlign: "center", marginBottom: 28 }}
+            >
               <div
                 style={{
                   width: 52,
@@ -293,8 +842,6 @@ export default function AuthPage() {
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  transform: isSignup ? "rotate(180deg)" : "rotate(0deg)",
-                  transition: "transform .7s cubic-bezier(.16,1,.3,1)",
                 }}
               >
                 <span
@@ -303,19 +850,25 @@ export default function AuthPage() {
                     fontStyle: "italic",
                     fontSize: 18,
                     color: "#fff",
-                    transform: isSignup ? "rotate(180deg)" : "rotate(0deg)",
-                    transition: "transform .7s cubic-bezier(.16,1,.3,1)",
                   }}
                 >
                   S
                 </span>
               </div>
-              <span style={{ fontFamily: "'Playfair Display', serif", fontSize: 19, color: "#fff" }}>
-                SET<span style={{ color: COLORS.rose }}>.</span> Beauty Studio
+
+              <span
+                style={{
+                  fontFamily: "'Playfair Display', serif",
+                  fontSize: 19,
+                  color: "#fff",
+                }}
+              >
+                SET
+                <span style={{ color: COLORS.rose }}>.</span> Beauty Studio
               </span>
             </div>
 
-            {/* card */}
+            {/* CARD */}
             <div
               style={{
                 background: COLORS.surface,
@@ -326,7 +879,7 @@ export default function AuthPage() {
                 boxShadow: "0 30px 80px rgba(0,0,0,0.35)",
               }}
             >
-              {/* tab toggle */}
+              {/* TAB TOGGLE */}
               <div
                 style={{
                   position: "relative",
@@ -351,10 +904,12 @@ export default function AuthPage() {
                     transition: "left .35s cubic-bezier(.16,1,.3,1)",
                   }}
                 />
+
                 {["signin", "signup"].map((m) => (
                   <button
                     key={m}
-                    onClick={() => setMode(m)}
+                    type="button"
+                    onClick={() => switchMode(m)}
                     style={{
                       position: "relative",
                       zIndex: 1,
@@ -366,7 +921,6 @@ export default function AuthPage() {
                       letterSpacing: "0.5px",
                       color: mode === m ? "#fff" : "rgba(255,255,255,0.4)",
                       cursor: "pointer",
-                      transition: "color .25s",
                     }}
                   >
                     {m === "signin" ? "Sign In" : "Create Account"}
@@ -375,29 +929,128 @@ export default function AuthPage() {
               </div>
 
               {!isSignup ? (
-                <div key="signin" className="auth-fade" style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+                /* SIGN IN */
+                <form
+                  key="signin"
+                  className="auth-fade"
+                  onSubmit={handleSignin}
+                  noValidate
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 18,
+                  }}
+                >
                   <div>
-                    <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: 24, color: "#fff", marginBottom: 4 }}>
+                    <h2
+                      style={{
+                        fontFamily: "'Playfair Display', serif",
+                        fontSize: 24,
+                        color: "#fff",
+                        marginBottom: 4,
+                      }}
+                    >
                       Welcome back
                     </h2>
-                    <p style={{ fontSize: 12.5, color: "rgba(255,255,255,0.4)" }}>
+
+                    <p
+                      style={{
+                        fontSize: 12.5,
+                        color: "rgba(255,255,255,0.4)",
+                      }}
+                    >
                       Sign in with your email or phone number.
                     </p>
                   </div>
 
-                  <Field label="Email or Phone Number" placeholder="you@example.com" autoComplete="username" />
-                  <PasswordField label="Password" placeholder="••••••••" autoComplete="current-password" />
+                  <Field
+                    label="Email or Phone Number"
+                    value={signinData.contact}
+                    onChange={(e) =>
+                      updateSigninField("contact", e.target.value)
+                    }
+                    placeholder="you@example.com"
+                    autoComplete="username"
+                    error={signinErrors.contact}
+                    onBlur={() => {
+                      const error = validateContact(signinData.contact);
+                      if (error) {
+                        setSigninErrors((prev) => ({
+                          ...prev,
+                          contact: error,
+                        }));
+                      }
+                    }}
+                  />
 
-                  <div style={{ display: "flex", justifyContent: "flex-end", marginTop: -8 }}>
-                    <a href="#" style={{ fontSize: 12, color: COLORS.gold, textDecoration: "none" }}>
+                  <PasswordField
+                    label="Password"
+                    value={signinData.password}
+                    onChange={(e) =>
+                      updateSigninField("password", e.target.value)
+                    }
+                    placeholder="••••••••"
+                    autoComplete="current-password"
+                    error={signinErrors.password}
+                    onBlur={() => {
+                      if (!signinData.password) {
+                        setSigninErrors((prev) => ({
+                          ...prev,
+                          password: "Enter your password.",
+                        }));
+                      }
+                    }}
+                  />
+
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "flex-end",
+                      marginTop: -8,
+                    }}
+                  >
+                    {/* FIXED: was missing <a */}
+                    <a
+                      href="#"
+                      style={{
+                        fontSize: 12,
+                        color: COLORS.gold,
+                        textDecoration: "none",
+                      }}
+                    >
                       Forgot password?
                     </a>
                   </div>
 
+                  {/* LOGIN ERROR */}
+                  {signinErrors.submit && (
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "flex-start",
+                        gap: 8,
+                        padding: "11px 12px",
+                        background: "rgba(255,90,110,0.07)",
+                        border: "1px solid rgba(255,90,110,0.18)",
+                        borderRadius: 10,
+                        color: "#ff7285",
+                        fontSize: 11.5,
+                        lineHeight: 1.5,
+                      }}
+                    >
+                      <AlertCircle size={14} />
+                      <span>{signinErrors.submit}</span>
+                    </div>
+                  )}
+
                   <button
+                    type="submit"
+                    disabled={isSigninSubmitting}
                     style={{
                       width: "100%",
-                      background: COLORS.rose,
+                      background: isSigninSubmitting
+                        ? "rgba(196,23,90,0.6)"
+                        : COLORS.rose,
                       color: "#fff",
                       border: "none",
                       borderRadius: 100,
@@ -406,74 +1059,374 @@ export default function AuthPage() {
                       fontWeight: 700,
                       letterSpacing: "1px",
                       textTransform: "uppercase",
-                      cursor: "pointer",
+                      cursor: isSigninSubmitting ? "not-allowed" : "pointer",
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
                       gap: 8,
-                      transition: "all .25s",
                       boxShadow: "0 8px 24px rgba(196,23,90,0.35)",
+                      opacity: isSigninSubmitting ? 0.8 : 1,
                     }}
-                    onMouseEnter={(e) => (e.currentTarget.style.background = "#a8124d")}
-                    onMouseLeave={(e) => (e.currentTarget.style.background = COLORS.rose)}
                   >
-                    Sign In <ArrowRight size={15} />
+                    {isSigninSubmitting ? (
+                      <>
+                        <span className="auth-spinner" />
+                        Signing In...
+                      </>
+                    ) : (
+                      <>
+                        Sign In
+                        <ArrowRight size={15} />
+                      </>
+                    )}
                   </button>
 
-                  <p style={{ textAlign: "center", fontSize: 12.5, color: "rgba(255,255,255,0.35)" }}>
+                  <p
+                    style={{
+                      textAlign: "center",
+                      fontSize: 12.5,
+                      color: "rgba(255,255,255,0.35)",
+                    }}
+                  >
                     New to SET Beauty?{" "}
                     <button
-                      onClick={() => setMode("signup")}
-                      style={{ background: "none", border: "none", color: COLORS.gold, cursor: "pointer", padding: 0, fontSize: 12.5 }}
+                      type="button"
+                      onClick={() => switchMode("signup")}
+                      style={{
+                        background: "none",
+                        border: "none",
+                        color: COLORS.gold,
+                        cursor: "pointer",
+                        padding: 0,
+                        fontSize: 12.5,
+                      }}
                     >
                       Create an account
                     </button>
                   </p>
-                </div>
+                </form>
               ) : (
-                <div key="signup" className="auth-fade" style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+                /* SIGN UP */
+                <form
+                  key="signup"
+                  className="auth-fade"
+                  onSubmit={handleSignup}
+                  noValidate
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 18,
+                  }}
+                >
                   <div>
-                    <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: 24, color: "#fff", marginBottom: 4 }}>
+                    <h2
+                      style={{
+                        fontFamily: "'Playfair Display', serif",
+                        fontSize: 24,
+                        color: "#fff",
+                        marginBottom: 4,
+                      }}
+                    >
                       Join the studio
                     </h2>
-                    <p style={{ fontSize: 12.5, color: "rgba(255,255,255,0.4)" }}>
+
+                    <p
+                      style={{
+                        fontSize: 12.5,
+                        color: "rgba(255,255,255,0.4)",
+                      }}
+                    >
                       Create your account to start booking.
                     </p>
                   </div>
 
-                  <Field label="Full Name" placeholder="Amara Johnson" autoComplete="name" />
-                  <Field label="Email or Phone Number" placeholder="you@example.com" autoComplete="username" />
-                  <PasswordField label="Password" placeholder="••••••••" autoComplete="new-password" />
-                  <PasswordField label="Confirm Password" placeholder="••••••••" autoComplete="new-password" />
+                  <Field
+                    label="Full Name"
+                    value={signupData.fullName}
+                    onChange={(e) =>
+                      updateSignupField("fullName", e.target.value)
+                    }
+                    placeholder="Amara Johnson"
+                    autoComplete="name"
+                    error={signupErrors.fullName}
+                    onBlur={() => {
+                      if (!signupData.fullName.trim()) {
+                        setSignupErrors((prev) => ({
+                          ...prev,
+                          fullName: "Please enter your full name.",
+                        }));
+                      }
+                    }}
+                  />
 
-                  <label style={{ display: "flex", alignItems: "flex-start", gap: 10, cursor: "pointer", marginTop: -4 }}>
+                  <Field
+                    label="Email or Phone Number"
+                    value={signupData.contact}
+                    onChange={(e) =>
+                      updateSignupField("contact", e.target.value)
+                    }
+                    placeholder="you@example.com"
+                    autoComplete="username"
+                    error={signupErrors.contact}
+                    onBlur={() => {
+                      const error = validateContact(signupData.contact);
+                      if (error) {
+                        setSignupErrors((prev) => ({
+                          ...prev,
+                          contact: error,
+                        }));
+                      }
+                    }}
+                  />
+
+                  <PasswordField
+                    label="Password"
+                    value={signupData.password}
+                    onChange={(e) =>
+                      updateSignupField("password", e.target.value)
+                    }
+                    placeholder="••••••••"
+                    autoComplete="new-password"
+                    error={signupErrors.password}
+                    onBlur={() => {
+                      const error = validatePassword(signupData.password);
+                      if (error) {
+                        setSignupErrors((prev) => ({
+                          ...prev,
+                          password: error,
+                        }));
+                      }
+                    }}
+                  />
+
+                  {/* PASSWORD REQUIREMENTS */}
+                  {signupData.password && (
+                    <div
+                      style={{
+                        marginTop: -10,
+                        padding: "10px 12px",
+                        background: "rgba(255,255,255,0.025)",
+                        borderRadius: 10,
+                        border: "1px solid rgba(255,255,255,0.05)",
+                      }}
+                    >
+                      <p
+                        style={{
+                          margin: "0 0 7px",
+                          fontSize: 10,
+                          color: "rgba(255,255,255,0.35)",
+                          textTransform: "uppercase",
+                          letterSpacing: "1px",
+                          fontWeight: 700,
+                        }}
+                      >
+                        Password requirements
+                      </p>
+
+                      {[
+                        [
+                          signupData.password.length >= 8,
+                          "At least 8 characters",
+                        ],
+                        [
+                          /[A-Z]/.test(signupData.password),
+                          "One uppercase letter",
+                        ],
+                        [
+                          /[a-z]/.test(signupData.password),
+                          "One lowercase letter",
+                        ],
+                        [/[0-9]/.test(signupData.password), "One number"],
+                        [
+                          /[!@#$%^&*(),.?":{}|<>_\-\\[\]/;'`~+=]/.test(
+                            signupData.password
+                          ),
+                          "One special character",
+                        ],
+                      ].map(([valid, text]) => (
+                        <div
+                          key={text}
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: 7,
+                            marginTop: 5,
+                            fontSize: 10.5,
+                            color: valid
+                              ? "#8bd5a3"
+                              : "rgba(255,255,255,0.3)",
+                          }}
+                        >
+                          {valid ? (
+                            <CheckCircle2 size={12} />
+                          ) : (
+                            <span
+                              style={{
+                                width: 12,
+                                height: 12,
+                                border: "1px solid rgba(255,255,255,0.2)",
+                                borderRadius: "50%",
+                              }}
+                            />
+                          )}
+                          {text}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <PasswordField
+                    label="Confirm Password"
+                    value={signupData.confirmPassword}
+                    onChange={(e) =>
+                      updateSignupField("confirmPassword", e.target.value)
+                    }
+                    placeholder="••••••••"
+                    autoComplete="new-password"
+                    error={signupErrors.confirmPassword}
+                    onBlur={() => {
+                      if (
+                        signupData.confirmPassword &&
+                        signupData.password !== signupData.confirmPassword
+                      ) {
+                        setSignupErrors((prev) => ({
+                          ...prev,
+                          confirmPassword: "Passwords do not match.",
+                        }));
+                      }
+                    }}
+                  />
+
+                  {/* TERMS */}
+                  <label
+                    style={{
+                      display: "flex",
+                      alignItems: "flex-start",
+                      gap: 10,
+                      cursor: "pointer",
+                      marginTop: -4,
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={agree}
+                      onChange={(e) => {
+                        setAgree(e.target.checked);
+                        setSignupErrors((prev) => ({
+                          ...prev,
+                          agree: "",
+                        }));
+                      }}
+                      style={{
+                        position: "absolute",
+                        opacity: 0,
+                        pointerEvents: "none",
+                      }}
+                    />
+
                     <span
-                      onClick={() => setAgree((a) => !a)}
                       style={{
                         width: 18,
                         height: 18,
                         borderRadius: 5,
-                        border: `1px solid ${agree ? COLORS.gold : "rgba(255,255,255,0.25)"}`,
+                        border: `1px solid ${
+                          signupErrors.agree
+                            ? "#ff7285"
+                            : agree
+                            ? COLORS.gold
+                            : "rgba(255,255,255,0.25)"
+                        }`,
                         background: agree ? COLORS.gold : "transparent",
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "center",
                         flexShrink: 0,
                         marginTop: 1,
-                        transition: "all .2s",
                       }}
                     >
-                      {agree && <Check size={12} color={COLORS.ink} strokeWidth={3} />}
+                      {agree && (
+                        <Check size={12} color={COLORS.ink} strokeWidth={3} />
+                      )}
                     </span>
-                    <span style={{ fontSize: 12, color: "rgba(255,255,255,0.45)", lineHeight: 1.5 }}>
+
+                    <span
+                      style={{
+                        fontSize: 12,
+                        color: "rgba(255,255,255,0.45)",
+                        lineHeight: 1.5,
+                      }}
+                    >
                       I agree to the Terms of Service and Privacy Policy.
                     </span>
                   </label>
 
+                  {signupErrors.agree && (
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 6,
+                        marginTop: -12,
+                        color: "#ff7285",
+                        fontSize: 11.5,
+                      }}
+                    >
+                      <AlertCircle size={13} />
+                      {signupErrors.agree}
+                    </div>
+                  )}
+
+                  {/* SERVER ERROR */}
+                  {signupErrors.submit && (
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "flex-start",
+                        gap: 8,
+                        padding: "11px 12px",
+                        background: "rgba(255,90,110,0.07)",
+                        border: "1px solid rgba(255,90,110,0.18)",
+                        borderRadius: 10,
+                        color: "#ff7285",
+                        fontSize: 11.5,
+                        lineHeight: 1.5,
+                      }}
+                    >
+                      <AlertCircle size={14} />
+                      <span>{signupErrors.submit}</span>
+                    </div>
+                  )}
+
+                  {/* SUCCESS */}
+                  {successMessage && (
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "flex-start",
+                        gap: 8,
+                        padding: "11px 12px",
+                        background: "rgba(100,210,130,0.07)",
+                        border: "1px solid rgba(100,210,130,0.18)",
+                        borderRadius: 10,
+                        color: "#8bd5a3",
+                        fontSize: 11.5,
+                        lineHeight: 1.5,
+                      }}
+                    >
+                      <CheckCircle2 size={14} />
+                      <span>{successMessage}</span>
+                    </div>
+                  )}
+
+                  {/* CREATE ACCOUNT */}
                   <button
+                    type="submit"
+                    disabled={isSubmitting}
                     style={{
                       width: "100%",
-                      background: COLORS.rose,
+                      background: isSubmitting
+                        ? "rgba(196,23,90,0.6)"
+                        : COLORS.rose,
                       color: "#fff",
                       border: "none",
                       borderRadius: 100,
@@ -482,30 +1435,52 @@ export default function AuthPage() {
                       fontWeight: 700,
                       letterSpacing: "1px",
                       textTransform: "uppercase",
-                      cursor: "pointer",
+                      cursor: isSubmitting ? "not-allowed" : "pointer",
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
                       gap: 8,
-                      transition: "all .25s",
                       boxShadow: "0 8px 24px rgba(196,23,90,0.35)",
+                      opacity: isSubmitting ? 0.8 : 1,
                     }}
-                    onMouseEnter={(e) => (e.currentTarget.style.background = "#a8124d")}
-                    onMouseLeave={(e) => (e.currentTarget.style.background = COLORS.rose)}
                   >
-                    Create Account <ArrowRight size={15} />
+                    {isSubmitting ? (
+                      <>
+                        <span className="auth-spinner" />
+                        Creating Account...
+                      </>
+                    ) : (
+                      <>
+                        Create Account
+                        <ArrowRight size={15} />
+                      </>
+                    )}
                   </button>
 
-                  <p style={{ textAlign: "center", fontSize: 12.5, color: "rgba(255,255,255,0.35)" }}>
+                  <p
+                    style={{
+                      textAlign: "center",
+                      fontSize: 12.5,
+                      color: "rgba(255,255,255,0.35)",
+                    }}
+                  >
                     Already a member?{" "}
                     <button
-                      onClick={() => setMode("signin")}
-                      style={{ background: "none", border: "none", color: COLORS.gold, cursor: "pointer", padding: 0, fontSize: 12.5 }}
+                      type="button"
+                      onClick={() => switchMode("signin")}
+                      style={{
+                        background: "none",
+                        border: "none",
+                        color: COLORS.gold,
+                        cursor: "pointer",
+                        padding: 0,
+                        fontSize: 12.5,
+                      }}
                     >
                       Sign in
                     </button>
                   </p>
-                </div>
+                </form>
               )}
             </div>
 
