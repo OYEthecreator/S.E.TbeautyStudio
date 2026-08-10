@@ -25,7 +25,7 @@ function App() {
         <Route path="/about" element={<About />} />
         <Route path="/contact" element={<Contact />} />
         <Route path="/payment-plans" element={<PaymentPlans />} />
-        <Route path="/profile" element={<Profile />} />
+        <Route path="/Profile" element={<profile />} />
       </Routes>
     </BrowserRouter>
   );
