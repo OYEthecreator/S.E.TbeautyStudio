@@ -8,6 +8,7 @@ import {
   User,
   ChevronDown,
 } from "lucide-react";
+import logo from "../assets/logo.png";
 
 const API_BASE =
   import.meta.env.VITE_API_URL || "http://localhost:5000";
@@ -197,22 +198,17 @@ export default function Navbar() {
                 LOGO
             ================================================== */}
             <Link to="/" className="flex items-center gap-2 flex-shrink-0">
-              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#0A1535] to-[#C4175A] flex items-center justify-center shadow-sm">
-                <span className="text-white text-[10px] font-bold tracking-widest">
-                  S
-                </span>
-              </div>
+ 
+  <img
+    src={logo}
+    alt="SET Beauty Studio"
+    className="h-9 w-auto sm:h-10 md:h-11 lg:h-12 object-contain drop-shadow-sm select-none"
+    draggable={false}
+  />
 
-              <span className="text-[20px] font-black tracking-[-0.04em] text-[#0A1535]">
-                SET
-                <span className="text-[#C4175A]">.</span>
-                <span className="text-[#C4175A] font-light italic">
-                  Beauty
-                </span>
-              </span>
             </Link>
 
-            {/* ==================================================
+            {/* ===========================       =======================
                 DESKTOP LINKS
             ================================================== */}
             <div className="hidden lg:flex items-center gap-0.5">

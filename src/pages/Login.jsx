@@ -417,19 +417,14 @@ export default function Login() {
       if (data.token) {
         localStorage.setItem("authToken", data.token);
       }
-
       console.log("Login successful:", data.user);
-      
-
       setSigninData({
         contact: "",
         password: "",
       });
-
       navigate("/", { replace: true });
     } catch (error) {
       console.error("Login error:", error);
-
       if (
         error instanceof TypeError &&
         error.message.includes("Failed to fetch")
@@ -447,7 +442,6 @@ export default function Login() {
       setIsSigninSubmitting(false);
     }
   };
-
   // ============================================================
   // SIGN UP
   // ============================================================

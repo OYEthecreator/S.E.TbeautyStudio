@@ -103,39 +103,30 @@ export default function Profile() {
     // Let the Navbar (and any other listener) know the profile changed
     window.dispatchEvent(new Event("authChanged"));
   };
-
   const loadProfile = async () => {
     const token = localStorage.getItem("authToken");
-
     if (!token) {
       navigate("/login", { replace: true });
       return;
     }
-
     try {
       const response = await fetch(`${API_BASE}/api/auth/me`, {
         method: "GET",
         headers: authHeaders(),
       });
-
       const data = await response.json();
-
       if (!response.ok) {
         localStorage.removeItem("authToken");
         localStorage.removeItem("authUser");
         localStorage.removeItem("isAuthenticated");
-
         navigate("/login", { replace: true });
         return;
       }
-
       setUser(data.user);
-
       localStorage.setItem("authUser", JSON.stringify(data.user));
       localStorage.setItem("isAuthenticated", "true");
     } catch (err) {
       console.error("Profile error:", err);
-
       setError("We couldn't load your profile. Please try again.");
     } finally {
       setLoading(false);
