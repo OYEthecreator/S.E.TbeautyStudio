@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import Layout from '../components/Layout';
 import Button from '../components/Button';
 import ServiceCard from '../components/ServiceCard';
@@ -10,10 +10,66 @@ import { LocationSection } from '../components/Location';
 import lashImg from "../assets/lash-image.png";
 import braidsImg from "../assets/braid-image.png";
 import colorImg from "../assets/haircolor-image.png";
+import logo from "../assets/logo.png";
 
 export default function Home() {
+  // Splash intro: shows once on load, holds briefly, then fades out
+  // completely to reveal the homepage underneath. It never pushes
+  // the hero down — it sits on top as a fixed overlay.
+  const [showIntro, setShowIntro] = useState(true);
+  const [introFading, setIntroFading] = useState(false);
+
+  useEffect(() => {
+    document.body.style.overflow = 'hidden';
+
+    const fadeTimer = setTimeout(() => setIntroFading(true), 5000);
+    const removeTimer = setTimeout(() => {
+      setShowIntro(false);
+      document.body.style.overflow = '';
+    }, 2300);
+
+    return () => {
+      clearTimeout(fadeTimer);
+      clearTimeout(removeTimer);
+      document.body.style.overflow = '';
+    };
+  }, []);
+
   return (
     <Layout>
+
+      {showIntro && (
+        <div
+          className={`fixed inset-0 z-[999] flex flex-col items-center justify-center bg-[#FAF9F7] overflow-hidden transition-opacity duration-700 ease-out ${
+            introFading ? 'opacity-0 pointer-events-none' : 'opacity-100'
+          }`}
+        >
+          {/* Ambient brand-color glows, tying into the rest of the site */}
+          <div className="absolute top-1/4 -left-32 w-72 h-72 rounded-full bg-[#0A1535]/5 blur-3xl pointer-events-none" />
+          <div className="absolute bottom-1/4 -right-32 w-80 h-80 rounded-full bg-[#C4175A]/6 blur-3xl pointer-events-none" />
+
+          {/* Logo + subtext */}
+          <div className="relative z-10 flex flex-col items-center px-6 text-center animate-[introIn_0.9s_ease-out]">
+            <img
+              src={logo}
+              alt="SET Beauty Studio"
+              className="w-[180px] sm:w-[240px] lg:w-[280px] h-auto select-none"
+              draggable="false"
+            />
+            <div className="w-10 h-px bg-[#0A1535]/25 mt-8 mb-6" />
+            <p className="text-[11px] sm:text-[12px] font-semibold tracking-[0.35em] uppercase text-[#0A1535]/50">
+              Where Beauty Meets Precision
+            </p>
+          </div>
+
+          <style>{`
+            @keyframes introIn {
+              from { opacity: 0; transform: scale(0.94); }
+              to   { opacity: 1; transform: scale(1); }
+            }
+          `}</style>
+        </div>
+      )}
 
       {/* ── HERO ─────────────────────────────────────────────── */}
       <section className="relative min-h-[92vh] flex items-center overflow-hidden">
