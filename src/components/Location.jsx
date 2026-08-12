@@ -58,10 +58,10 @@ export function LocationSection() {
               href="https://www.google.com/maps/dir//1+Oba+Yekini,+Ikate,+Lekki,+Lagos"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 sm:gap-2 text-white/30 hover:text-[#C4175A] text-[11px] sm:text-xs transition-all duration-200 group py-1.5 sm:py-2"
+              className="inline-flex items-center gap-1.5 sm:gap-2 text-white hover:text-[#C4175A] text-[11px] sm:text-xs transition-all duration-200 group py-1.5 sm:py-2"
             >
               <IconMap size={14} />
-              <span className="group-hover:translate-x-1 transition-transform duration-200">Get Directions</span>
+              <span className="group-hover:translate-x-1 transition-transform duration-200 text-shadow-white">Get Directions</span>
             </a>
           </div>
         </div>
