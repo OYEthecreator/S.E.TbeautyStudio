@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Scissors,
   Sparkles,
@@ -11,6 +11,7 @@ import {
   MessageSquare,
   ArrowRight,
   ClipboardCheck,
+  ChevronDown,
 } from "lucide-react";
 import logo from "../assets/logo.png";
 
@@ -28,89 +29,337 @@ const MUTED = "#6B6E7C";
 
 const money = (n) => `₦${n.toLocaleString("en-NG")}`;
 
-const item = (name, price, duration, opts = {}) => ({
+/* ============================================================================
+   SERVICES DATA MODEL
+   ----------------------------------------------------------------------------
+   Everything below (categories → subcategories → items) is plain data, not
+   hard-coded markup. Every category, subcategory, and item has a stable
+   string `id`. This is intentional so that, once an Admin area exists, it
+   can perform CRUD without ever touching this file:
+
+     - ADD an item     -> push a new item object into a subcategory's `items`
+     - EDIT an item     -> find it by `id` and change name / price / duration
+                            / image / priceLabel / isVariable
+     - DELETE an item   -> remove it from `items` by `id`
+     - ADD/EDIT/DELETE  -> same pattern one level up for subcategories, and
+       a subcategory/category   one level up again for categories
+
+   The helper functions near the bottom of this section (getServices,
+   saveServices, addItem, updateItem, deleteItem, addSubcategory,
+   deleteSubcategory, addCategory, deleteCategory) are the exact functions
+   an Admin screen should import and call — they already handle persistence.
+
+   Data currently persists to localStorage (STORAGE_KEY) so edits survive a
+   refresh. When a real backend/database is ready, swap the body of
+   getServices/saveServices for API calls — nothing else in this file needs
+   to change, because the rest of the component only ever talks to those
+   two functions.
+
+   Images are placeholder photos (deterministic per item so they don't
+   change on every reload). Replace `image` on any item from the future
+   admin panel with a real product photo URL.
+============================================================================ */
+
+const STORAGE_KEY = "setbeauty_services_v1";
+
+// Maps a stored icon name (string, safe to persist/JSON) to the actual
+// lucide-react component used for rendering.
+const ICONS = { Scissors, Sparkles, Eye, Footprints };
+
+const placeholderImage = (seed) =>
+  `https://picsum.photos/seed/${encodeURIComponent(seed)}/300/300`;
+
+const mkItem = (id, name, price, duration, opts = {}) => ({
+  id,
   name,
   price,
   duration,
   priceLabel: opts.priceLabel || money(price),
   isVariable: !!opts.isVariable,
+  image: opts.image || placeholderImage(id),
 });
 
-const SERVICES = {
-  hair: {
+const DEFAULT_SERVICES = [
+  {
+    id: "hair",
     label: "Hair",
-    icon: Scissors,
-    sub: {
-      Styling: [
-        item("Installation", 38000, 180),
-        item("360 Installation", 73000, 240),
-        item("Ponytail (Basic)", 28000, 90),
-        item("Frontal Ponytail", 48000, 120),
-        item("Basic Sew-in", 28000, 90),
-        item("Wig Styling (Curling)", 18000, 60),
-      ],
-      Coloring: [
-        item("Hair Bleaching", 10000, 60),
-        item("Hair Dye", 25000, 90),
-        item("Black Colour", 15000, 60),
-      ],
-      Relaxing: [
-        item("Without Relaxer", 4500, 45),
-        item("With Our Relaxer", 7000, 60),
-        item("Texturizing With Our Product", 12000, 75, {
-          priceLabel: "From ₦12,000",
-          isVariable: true,
-        }),
-      ],
-      Braiding: [
-        item("Cornrow (10 Cornrows)", 5000, 60),
-        item("Wash & Cornrows (10 Cornrows)", 10000, 90),
-        item("Natural Wash & Blow Dry", 18000, 90),
-      ],
-    },
+    icon: "Scissors",
+    subcategories: [
+      {
+        id: "styling",
+        label: "Styling",
+        items: [
+          mkItem("hair-installation", "Installation", 38000, 180),
+          mkItem("hair-360-installation", "360 Installation", 73000, 240),
+          mkItem("hair-ponytail-basic", "Ponytail (Basic)", 28000, 90),
+          mkItem("hair-frontal-ponytail", "Frontal Ponytail", 48000, 120),
+          mkItem("hair-basic-sewin", "Basic Sew-in", 28000, 90),
+          mkItem("hair-wig-styling", "Wig Styling (Curling)", 18000, 60),
+        ],
+      },
+      {
+        id: "coloring",
+        label: "Coloring",
+        items: [
+          mkItem("hair-bleaching", "Hair Bleaching", 10000, 60),
+          mkItem("hair-dye", "Hair Dye", 25000, 90),
+          mkItem("hair-black-colour", "Black Colour", 15000, 60),
+        ],
+      },
+      {
+        id: "relaxing",
+        label: "Relaxing",
+        items: [
+          mkItem("hair-without-relaxer", "Without Relaxer", 4500, 45),
+          mkItem("hair-with-our-relaxer", "With Our Relaxer", 7000, 60),
+          mkItem(
+            "hair-texturizing",
+            "Texturizing With Our Product",
+            12000,
+            75,
+            { priceLabel: "From ₦12,000", isVariable: true }
+          ),
+        ],
+      },
+      {
+        id: "braiding",
+        label: "Braiding",
+        items: [
+          mkItem("hair-cornrow-10", "Cornrow (10 Cornrows)", 5000, 60),
+          mkItem(
+            "hair-wash-cornrows-10",
+            "Wash & Cornrows (10 Cornrows)",
+            10000,
+            90
+          ),
+          mkItem(
+            "hair-natural-wash-blowdry",
+            "Natural Wash & Blow Dry",
+            18000,
+            90
+          ),
+        ],
+      },
+    ],
   },
-  nails: {
-    label: "Nail Lounge",
-    icon: Sparkles,
-    sub: {
-      Manicure: [
-        item("Acrylic Short (with design)", 23000, 90),
-        item("Gel Sticker (with design)", 18000, 75),
-        item("Plain Acrylic Short", 18000, 60),
-        item("Gel Polish (Natural Fingers)", 8000, 30),
-      ],
-      Pedicure: [
-        item("Pedicure — Basic", 15000, 45),
-        item("Pedicure — Classic", 20000, 60),
-        item("Pedicure — Gel", 22000, 75),
-      ],
-    },
+  {
+    id: "mani-pedi",
+    label: "Manicure & Pedicure",
+    icon: "Sparkles",
+    subcategories: [
+      {
+        id: "manicure",
+        label: "Manicure",
+        items: [mkItem("mp-manicure-classic", "Classic Manicure", 10000, 45)],
+      },
+      {
+        id: "pedicure",
+        label: "Pedicure",
+        items: [
+          mkItem("mp-pedicure-basic", "Pedicure — Basic", 15000, 45),
+          mkItem("mp-pedicure-classic", "Pedicure — Classic", 20000, 60),
+          mkItem("mp-pedicure-gel", "Pedicure — Gel", 22000, 75),
+          mkItem("mp-pedicure-jelly", "Pedicure — Jelly", 20000, 60),
+        ],
+      },
+    ],
   },
-  lashes: {
+  {
+    id: "nails",
+    label: "Nails",
+    icon: "Sparkles",
+    subcategories: [
+      {
+        id: "nail-art",
+        label: "Nail Art & Acrylics",
+        items: [
+          mkItem(
+            "nails-acrylic-short-design",
+            "Acrylic Short (with design on every finger)",
+            23000,
+            90
+          ),
+          mkItem(
+            "nails-gel-stickon-design",
+            "Gel Stick-on (with design)",
+            18000,
+            75
+          ),
+          mkItem("nails-gel-polish-toes", "Gel Polish (Toes)", 7000, 40),
+          mkItem("nails-plain-acrylic-short", "Plain Acrylic Short", 18000, 60),
+          mkItem("nails-acrylic-toe-plain", "Acrylic Toe (Plain)", 12000, 45),
+          mkItem(
+            "nails-acrylic-plain-medium",
+            "Acrylic Plain (Medium)",
+            21000,
+            90
+          ),
+          mkItem(
+            "nails-gel-polish-medium-french",
+            "Gel Polish Medium (with French Tip)",
+            21000,
+            75
+          ),
+          mkItem(
+            "nails-gel-polish-natural",
+            "Gel Polish (Natural Fingers)",
+            8000,
+            30
+          ),
+        ],
+      },
+    ],
+  },
+  {
+    id: "lashes",
     label: "Lashes",
-    icon: Eye,
-    sub: {
-      Extensions: [
-        item("Normal Classic Lash", 20000, 60),
-        item("Normal Hybrid Lash", 30000, 75),
-        item("Wispy Hybrid Lash", 35000, 90),
-        item("Cat Eye Hybrid Lash", 35000, 90),
-      ],
-    },
+    icon: "Eye",
+    subcategories: [
+      {
+        id: "extensions",
+        label: "Extensions",
+        items: [
+          mkItem("lashes-normal-classic", "Normal Classic Lash", 20000, 60),
+          mkItem("lashes-normal-hybrid", "Normal Hybrid Lash", 30000, 75),
+          mkItem("lashes-wispy-hybrid", "Wispy Hybrid Lash", 35000, 90),
+          mkItem("lashes-cat-eye-hybrid", "Cat Eye Hybrid Lash", 35000, 90),
+        ],
+      },
+    ],
   },
-  feet: {
+  {
+    id: "feet",
     label: "Foot Care",
-    icon: Footprints,
-    sub: {
-      Care: [
-        item("Callus Removal", 9000, 30),
-        item("Foot Massage & Soak", 12000, 40),
-      ],
-    },
+    icon: "Footprints",
+    subcategories: [
+      {
+        id: "care",
+        label: "Care",
+        items: [
+          mkItem("feet-callus-removal", "Callus Removal", 9000, 30),
+          mkItem("feet-massage-soak", "Foot Massage & Soak", 12000, 40),
+        ],
+      },
+    ],
   },
-};
+];
 
-const CATEGORY_ORDER = ["hair", "nails", "lashes", "feet"];
+/* ---------------------- data access / admin CRUD helpers ---------------------- */
+/* These are the only functions a future Admin screen needs to import.       */
+
+function getServices() {
+  if (typeof window === "undefined") return DEFAULT_SERVICES;
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return DEFAULT_SERVICES;
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed) && parsed.length) return parsed;
+    return DEFAULT_SERVICES;
+  } catch {
+    return DEFAULT_SERVICES;
+  }
+}
+
+function saveServices(services) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(services));
+  } catch {
+    // Storage unavailable (private browsing, quota, etc.) — fail silently,
+    // the in-memory state still reflects the change for this session.
+  }
+}
+
+function updateItem(services, categoryId, subId, itemId, changes) {
+  const next = services.map((cat) => {
+    if (cat.id !== categoryId) return cat;
+    return {
+      ...cat,
+      subcategories: cat.subcategories.map((sub) => {
+        if (sub.id !== subId) return sub;
+        return {
+          ...sub,
+          items: sub.items.map((it) =>
+            it.id === itemId ? { ...it, ...changes } : it
+          ),
+        };
+      }),
+    };
+  });
+  saveServices(next);
+  return next;
+}
+
+function addItem(services, categoryId, subId, newItem) {
+  const next = services.map((cat) => {
+    if (cat.id !== categoryId) return cat;
+    return {
+      ...cat,
+      subcategories: cat.subcategories.map((sub) =>
+        sub.id === subId
+          ? { ...sub, items: [...sub.items, newItem] }
+          : sub
+      ),
+    };
+  });
+  saveServices(next);
+  return next;
+}
+
+function deleteItem(services, categoryId, subId, itemId) {
+  const next = services.map((cat) => {
+    if (cat.id !== categoryId) return cat;
+    return {
+      ...cat,
+      subcategories: cat.subcategories.map((sub) =>
+        sub.id === subId
+          ? { ...sub, items: sub.items.filter((it) => it.id !== itemId) }
+          : sub
+      ),
+    };
+  });
+  saveServices(next);
+  return next;
+}
+
+function addSubcategory(services, categoryId, newSub) {
+  const next = services.map((cat) =>
+    cat.id === categoryId
+      ? { ...cat, subcategories: [...cat.subcategories, newSub] }
+      : cat
+  );
+  saveServices(next);
+  return next;
+}
+
+function deleteSubcategory(services, categoryId, subId) {
+  const next = services.map((cat) =>
+    cat.id === categoryId
+      ? {
+          ...cat,
+          subcategories: cat.subcategories.filter((s) => s.id !== subId),
+        }
+      : cat
+  );
+  saveServices(next);
+  return next;
+}
+
+function addCategory(services, newCategory) {
+  const next = [...services, newCategory];
+  saveServices(next);
+  return next;
+}
+
+function deleteCategory(services, categoryId) {
+  const next = services.filter((c) => c.id !== categoryId);
+  saveServices(next);
+  return next;
+}
+
+// Categories that should present their subcategories as a real <select>
+// dropdown instead of pill tabs. Everything else keeps the pill-tab style.
+const DROPDOWN_CATEGORIES = ["mani-pedi"];
 
 // Studio hours: Tue–Sat, 9:00 AM – 8:00 PM
 const OPEN_MINUTE = 9 * 60;
@@ -157,7 +406,8 @@ function bookedRangesForDate(dateStr) {
   const count = 2 + Math.floor(rand() * 2);
   for (let i = 0; i < count; i++) {
     const startSlot =
-      OPEN_MINUTE + Math.floor(rand() * ((CLOSE_MINUTE - OPEN_MINUTE) / 30)) * 30;
+      OPEN_MINUTE +
+      Math.floor(rand() * ((CLOSE_MINUTE - OPEN_MINUTE) / 30)) * 30;
     const len = [30, 60, 90][Math.floor(rand() * 3)];
     ranges.push([startSlot, Math.min(startSlot + len, CLOSE_MINUTE)]);
   }
@@ -181,7 +431,11 @@ function buildTimeSlots(dateStr, totalDuration) {
     const end = t + totalDuration;
     const closedOut = end > CLOSE_MINUTE;
     const overlap = booked.some(([bs, be]) => t < be && end > bs);
-    slots.push({ minute: t, label: minuteTo12h(t), available: !closedOut && !overlap });
+    slots.push({
+      minute: t,
+      label: minuteTo12h(t),
+      available: !closedOut && !overlap,
+    });
   }
   return slots;
 }
@@ -195,12 +449,13 @@ function isClosedDay(dateStr) {
 function genId(prefix, len = 6) {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   let out = "";
-  for (let i = 0; i < len; i++) out += chars[Math.floor(Math.random() * chars.length)];
+  for (let i = 0; i < len; i++)
+    out += chars[Math.floor(Math.random() * chars.length)];
   return `${prefix}-${out}`;
 }
 
-function serviceKey(categoryKey, subKey, name) {
-  return `${categoryKey}|${subKey}|${name}`;
+function serviceKey(categoryId, subId, itemId) {
+  return `${categoryId}|${subId}|${itemId}`;
 }
 
 /* ============================================================================
@@ -208,8 +463,9 @@ function serviceKey(categoryKey, subKey, name) {
 ============================================================================ */
 
 export default function BookingPage() {
+  const [services, setServices] = useState(DEFAULT_SERVICES);
   const [activeCategory, setActiveCategory] = useState("hair");
-  const [activeSub, setActiveSub] = useState("Styling");
+  const [activeSub, setActiveSub] = useState("styling");
   const [selected, setSelected] = useState({}); // key -> service data
 
   const [date, setDate] = useState("");
@@ -222,12 +478,20 @@ export default function BookingPage() {
   const [appointment, setAppointment] = useState(null);
   const [touched, setTouched] = useState(false);
 
+  // Load services once on mount (picks up any admin edits saved earlier).
+  useEffect(() => {
+    setServices(getServices());
+  }, []);
+
   const cart = useMemo(() => Object.values(selected), [selected]);
   const cartDuration = useMemo(
     () => cart.reduce((sum, c) => sum + (c.duration ?? 30), 0),
     [cart]
   );
-  const cartPrice = useMemo(() => cart.reduce((sum, c) => sum + (c.price ?? 0), 0), [cart]);
+  const cartPrice = useMemo(
+    () => cart.reduce((sum, c) => sum + (c.price ?? 0), 0),
+    [cart]
+  );
   const hasVariable = cart.some((c) => c.isVariable || c.duration == null);
 
   const dateClosed = isClosedDay(date);
@@ -237,24 +501,31 @@ export default function BookingPage() {
   );
   const availableSlots = timeSlots.filter((s) => s.available);
 
-  const cat = SERVICES[activeCategory];
+  const cat = services.find((c) => c.id === activeCategory) || services[0];
+  const activeSubcategory =
+    cat?.subcategories.find((s) => s.id === activeSub) ||
+    cat?.subcategories[0];
+  const isDropdownCategory = DROPDOWN_CATEGORIES.includes(cat?.id);
 
-  function toggleService(categoryKey, subKey, it) {
-    const key = serviceKey(categoryKey, subKey, it.name);
+  function toggleService(categoryId, subId, it) {
+    const key = serviceKey(categoryId, subId, it.id);
     setSelected((prev) => {
       const next = { ...prev };
       if (next[key]) {
         delete next[key];
       } else {
+        const category = services.find((c) => c.id === categoryId);
+        const sub = category?.subcategories.find((s) => s.id === subId);
         next[key] = {
           key,
-          category: SERVICES[categoryKey].label,
-          sub: subKey,
+          category: category?.label,
+          sub: sub?.label,
           name: it.name,
           price: it.price,
           priceLabel: it.priceLabel,
           duration: it.duration,
           isVariable: it.isVariable,
+          image: it.image,
         };
       }
       return next;
@@ -262,7 +533,11 @@ export default function BookingPage() {
   }
 
   const isValid =
-    cart.length > 0 && !!date && !dateClosed && !!time && customer.phone.trim().length > 0;
+    cart.length > 0 &&
+    !!date &&
+    !dateClosed &&
+    !!time &&
+    customer.phone.trim().length > 0;
 
   function handleSubmit(e) {
     e.preventDefault();
@@ -357,17 +632,16 @@ export default function BookingPage() {
                 <SectionLabel icon={Scissors} text="Services" />
 
                 <div className="flex gap-2 overflow-x-auto pb-1 mb-4 -mx-1 px-1">
-                  {CATEGORY_ORDER.map((key) => {
-                    const c = SERVICES[key];
-                    const CIcon = c.icon;
-                    const isActive = activeCategory === key;
+                  {services.map((c) => {
+                    const CIcon = ICONS[c.icon] || Sparkles;
+                    const isActive = activeCategory === c.id;
                     return (
                       <button
-                        key={key}
+                        key={c.id}
                         type="button"
                         onClick={() => {
-                          setActiveCategory(key);
-                          setActiveSub(Object.keys(c.sub)[0]);
+                          setActiveCategory(c.id);
+                          setActiveSub(c.subcategories[0]?.id);
                         }}
                         className="shrink-0 flex items-center gap-1.5 px-3.5 py-2 rounded-full f-body text-sm transition-colors"
                         style={
@@ -383,27 +657,55 @@ export default function BookingPage() {
                   })}
                 </div>
 
-                <div className="flex gap-2 flex-wrap mb-4">
-                  {Object.keys(cat.sub).map((subKey) => (
-                    <button
-                      key={subKey}
-                      type="button"
-                      onClick={() => setActiveSub(subKey)}
-                      className="px-3 py-1 rounded-full text-xs f-body uppercase tracking-wide transition-colors"
-                      style={
-                        activeSub === subKey
-                          ? { background: ROSE, color: "#fff" }
-                          : { background: "#fff", color: MUTED, border: `1px solid ${BORDER}` }
-                      }
+                {/* Sub-category selector: a real dropdown for categories like
+                    Manicure & Pedicure, pill tabs everywhere else. */}
+                {isDropdownCategory ? (
+                  <div className="mb-4">
+                    <label
+                      className="relative flex items-center rounded-full px-4 py-2 text-xs f-body uppercase tracking-wide"
+                      style={{ border: `1px solid ${BORDER}`, background: "#fff", color: INK }}
                     >
-                      {subKey}
-                    </button>
-                  ))}
-                </div>
+                      <select
+                        value={activeSub}
+                        onChange={(e) => setActiveSub(e.target.value)}
+                        className="appearance-none bg-transparent w-full pr-6 focus:outline-none"
+                        style={{ color: INK }}
+                      >
+                        {cat.subcategories.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.label}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown
+                        className="w-3.5 h-3.5 absolute right-4 pointer-events-none"
+                        style={{ color: ROSE }}
+                      />
+                    </label>
+                  </div>
+                ) : (
+                  <div className="flex gap-2 flex-wrap mb-4">
+                    {cat.subcategories.map((s) => (
+                      <button
+                        key={s.id}
+                        type="button"
+                        onClick={() => setActiveSub(s.id)}
+                        className="px-3 py-1 rounded-full text-xs f-body uppercase tracking-wide transition-colors"
+                        style={
+                          activeSub === s.id
+                            ? { background: ROSE, color: "#fff" }
+                            : { background: "#fff", color: MUTED, border: `1px solid ${BORDER}` }
+                        }
+                      >
+                        {s.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
 
                 <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
-                  {cat.sub[activeSub].map((it) => {
-                    const key = serviceKey(activeCategory, activeSub, it.name);
+                  {activeSubcategory?.items.map((it) => {
+                    const key = serviceKey(cat.id, activeSubcategory.id, it.id);
                     const isChecked = !!selected[key];
                     return (
                       <label
@@ -424,6 +726,15 @@ export default function BookingPage() {
                           >
                             {isChecked && <Check className="w-3.5 h-3.5 text-white" />}
                           </span>
+                          {it.image && (
+                            <img
+                              src={it.image}
+                              alt={it.name}
+                              className="shrink-0 w-10 h-10 rounded-lg object-cover"
+                              style={{ border: `1px solid ${BORDER}` }}
+                              draggable={false}
+                            />
+                          )}
                           <span className="min-w-0">
                             <span className="f-body text-sm block truncate" style={{ color: INK }}>
                               {it.name}
@@ -440,7 +751,7 @@ export default function BookingPage() {
                           type="checkbox"
                           className="sr-only"
                           checked={isChecked}
-                          onChange={() => toggleService(activeCategory, activeSub, it)}
+                          onChange={() => toggleService(cat.id, activeSubcategory.id, it)}
                         />
                       </label>
                     );
@@ -637,9 +948,19 @@ export default function BookingPage() {
 
               <div className="mt-4 pt-4 border-t" style={{ borderColor: BORDER }}>
                 {appointment.services.map((s) => (
-                  <p key={s.key} className="f-body text-sm py-0.5" style={{ color: MUTED }}>
-                    • {s.name}
-                  </p>
+                  <div key={s.key} className="flex items-center gap-2 py-1">
+                    {s.image && (
+                      <img
+                        src={s.image}
+                        alt={s.name}
+                        className="w-7 h-7 rounded-md object-cover shrink-0"
+                        style={{ border: `1px solid ${BORDER}` }}
+                      />
+                    )}
+                    <p className="f-body text-sm" style={{ color: MUTED }}>
+                      • {s.name}
+                    </p>
+                  </div>
                 ))}
               </div>
 
@@ -696,3 +1017,27 @@ function Row({ label, value }) {
     </div>
   );
 }
+
+/* ============================================================================
+   EXPORTS FOR THE FUTURE ADMIN PANEL
+   Import these into an Admin component to build/edit/delete/change prices
+   and images without ever touching this file again:
+     import {
+       getServices, saveServices, addItem, updateItem, deleteItem,
+       addSubcategory, deleteSubcategory, addCategory, deleteCategory,
+       DEFAULT_SERVICES, ICONS,
+     } from "./BookingPage";
+============================================================================ */
+export {
+  getServices,
+  saveServices,
+  addItem,
+  updateItem,
+  deleteItem,
+  addSubcategory,
+  deleteSubcategory,
+  addCategory,
+  deleteCategory,
+  DEFAULT_SERVICES,
+  ICONS,
+};
